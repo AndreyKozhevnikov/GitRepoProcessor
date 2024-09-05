@@ -136,7 +136,8 @@ namespace TestGit {
         public GitHubClient CreateClient() {
             var dir = Path.GetDirectoryName(typeof(Program).Assembly.Location);
 
-            var token = GetToken("github");
+            var token = "yourtoken"; //https://github.com/settings/tokens
+                                     // var token = GetToken("github");
             var client = new GitHubClient(new ProductHeaderValue("DXExamplesHelper"));
             client.Credentials = new Credentials(token);
             return client;
