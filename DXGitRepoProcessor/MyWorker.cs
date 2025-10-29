@@ -3,6 +3,7 @@ using Newtonsoft.Json.Linq;
 using Octokit;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.Intrinsics.X86;
@@ -53,41 +54,45 @@ namespace TestGit {
                 }
 
                 CheckForApiRateLimit(client, i);
-                var br = client.Repository.Branch.GetAll(targetRepoId).Result;
+
+                // Clone repository to c:\Repos\XAFExamples\ folder
+                CloneRepository(targetRepo);
+
+                //var br = client.Repository.Branch.GetAll(targetRepoId).Result;
 
 
-                var br242 = br.Where(x => x.Name == branchNameNet).FirstOrDefault();
-                if(br242 == null) {
-                    continue;
-                }
-                var csProjs = GetAllCSProjsFromEF(client, targetRepoId, branchNameRest);
+                //var br242 = br.Where(x => x.Name == branchNameNet).FirstOrDefault();
+                //if(br242 == null) {
+                //    continue;
+                //}
+                //var csProjs = GetAllCSProjsFromEF(client, targetRepoId, branchNameRest);
 
-                foreach(var csFile in csProjs) {
-                    var file = client.Repository.Content.GetAllContentsByRef(targetRepoId, csFile, branchNameRest).Result[0];
-                    var wrongRef = "<PackageReference Include=\"Microsoft.EntityFrameworkCore";
+                //foreach(var csFile in csProjs) {
+                //    var file = client.Repository.Content.GetAllContentsByRef(targetRepoId, csFile, branchNameRest).Result[0];
+                //    var wrongRef = "<PackageReference Include=\"Microsoft.EntityFrameworkCore";
 
-                    var isNeedToUpdate = file.Content.Contains(wrongRef);
-                    if(!isNeedToUpdate) {
-                        continue;
-                    }
+                //    var isNeedToUpdate = file.Content.Contains(wrongRef);
+                //    if(!isNeedToUpdate) {
+                //        continue;
+                //    }
 
-                    var newContent = textWorker.CorrectText(file.Content, out bool isCorrected, out bool efreffound);
-                    if(!efreffound) {
-                        using(StreamWriter sw = File.AppendText(string.Format("myerrors{0}.log", DateTime.Now.ToString("ddMM")))) {
-                            sw.WriteLine(string.Format("{0} - {1} - {2}", targetRepo.Id, targetRepo.Name, "efrefsnotfound"));
-                        }
-                        continue;
-                    }
-                    if(!isCorrected) {
-                        continue;
-                    }
-                    var updateRequest = new UpdateFileRequest("API update EF references to 8", newContent, file.Sha, branchNameNet);
-                    using(StreamWriter sw = File.AppendText(string.Format("mylog{0}.log", DateTime.Now.ToString("ddMM")))) {
-                        sw.WriteLine(string.Format("{0} - {1} - {2}", targetRepo.Id, targetRepo.Name, csFile));
-                    }
-                    var updatefile = client.Repository.Content.UpdateFile(targetRepoId, csFile, updateRequest).Result;
+                //    var newContent = textWorker.CorrectText(file.Content, out bool isCorrected, out bool efreffound);
+                //    if(!efreffound) {
+                //        using(StreamWriter sw = File.AppendText(string.Format("myerrors{0}.log", DateTime.Now.ToString("ddMM")))) {
+                //            sw.WriteLine(string.Format("{0} - {1} - {2}", targetRepo.Id, targetRepo.Name, "efrefsnotfound"));
+                //        }
+                //        continue;
+                //    }
+                //    if(!isCorrected) {
+                //        continue;
+                //    }
+                //    var updateRequest = new UpdateFileRequest("API update EF references to 8", newContent, file.Sha, branchNameNet);
+                //    using(StreamWriter sw = File.AppendText(string.Format("mylog{0}.log", DateTime.Now.ToString("ddMM")))) {
+                //        sw.WriteLine(string.Format("{0} - {1} - {2}", targetRepo.Id, targetRepo.Name, csFile));
+                //    }
+                //    var updatefile = client.Repository.Content.UpdateFile(targetRepoId, csFile, updateRequest).Result;
 
-                }
+                //}
             }
         }
 
@@ -102,6 +107,63 @@ namespace TestGit {
                     var timeToSleep = apiInfo.RateLimit.Reset - now;
                     timeToSleep.Add(new TimeSpan(0, 5, 0));
                     Thread.Sleep(timeToSleep);
+                }
+            }
+        }
+
+        public void CloneRepository(Repository targetRepo) {
+            try {
+                var baseClonePath = @"c:\Repos\XAFExamples\";
+                var repoPath = Path.Combine(baseClonePath, targetRepo.Name);
+                
+                // Create base directory if it doesn't exist
+                if (!Directory.Exists(baseClonePath)) {
+                    Directory.CreateDirectory(baseClonePath);
+                }
+                
+                // Skip if repository already exists
+                if (Directory.Exists(repoPath)) {
+                    Console.WriteLine($"Repository {targetRepo.Name} already exists, skipping clone");
+                    return;
+                }
+                
+                Console.WriteLine($"Cloning repository: {targetRepo.Name}");
+                
+                var processStartInfo = new ProcessStartInfo {
+                    FileName = "git",
+                    Arguments = $"clone {targetRepo.CloneUrl} \"{repoPath}\"",
+                    UseShellExecute = false,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    CreateNoWindow = true
+                };
+                
+                using (var process = System.Diagnostics.Process.Start(processStartInfo)) {
+                    process.WaitForExit();
+                    
+                    if (process.ExitCode == 0) {
+                        Console.WriteLine($"Successfully cloned {targetRepo.Name}");
+                        
+                        // Log successful clone
+                        using (StreamWriter sw = File.AppendText(string.Format("cloning_success_{0}.log", DateTime.Now.ToString("ddMM")))) {
+                            sw.WriteLine(string.Format("{0} - {1} - {2}", targetRepo.Id, targetRepo.Name, "cloned successfully"));
+                        }
+                    } else {
+                        var error = process.StandardError.ReadToEnd();
+                        Console.WriteLine($"Failed to clone {targetRepo.Name}: {error}");
+                        
+                        // Log cloning error
+                        using (StreamWriter sw = File.AppendText(string.Format("cloning_errors_{0}.log", DateTime.Now.ToString("ddMM")))) {
+                            sw.WriteLine(string.Format("{0} - {1} - {2}", targetRepo.Id, targetRepo.Name, $"clone failed: {error}"));
+                        }
+                    }
+                }
+            } catch (Exception ex) {
+                Console.WriteLine($"Exception while cloning {targetRepo.Name}: {ex.Message}");
+                
+                // Log exception
+                using (StreamWriter sw = File.AppendText(string.Format("cloning_errors_{0}.log", DateTime.Now.ToString("ddMM")))) {
+                    sw.WriteLine(string.Format("{0} - {1} - {2}", targetRepo.Id, targetRepo.Name, $"exception: {ex.Message}"));
                 }
             }
         }
@@ -136,8 +198,8 @@ namespace TestGit {
         public GitHubClient CreateClient() {
             var dir = Path.GetDirectoryName(typeof(Program).Assembly.Location);
 
-            var token = "yourtoken"; //https://github.com/settings/tokens
-                                     // var token = GetToken("github");
+            //  var token = "yourtoken"; //https://github.com/settings/tokens
+            var token = GetToken("github");
             var client = new GitHubClient(new ProductHeaderValue("DXExamplesHelper"));
             client.Credentials = new Credentials(token);
             return client;
