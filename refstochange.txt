@@ -1,0 +1,17 @@
+    System.Drawing.Common (>= 6.0.0) (8)
+	  RuntimeDbChooser.Blazor.Server -> DevExtreme.AspNet.Data (>= 3.0.0)  (4)
+	  System.Configuration.ConfigurationManager (>= 6.0.1) (8)
+	  Microsoft.Extensions.DependencyModel (>= 6.0.0) (8)
+	  Microsoft.Extensions.DependencyInjection (>= 6.0.1) (8)
+	  Swashbuckle.AspNetCore.Annotations (>= 6.4.0) (6.5.0)
+	  
+	  
+	  
+	  
+	  targetFramework
+	  https://codecentralfarm.devexpress.devx/view/Tribes/view/Frameworks%20(XAF%20and%20XPO)/view/Failed/job/xpo-how-to-implement-self-referenced-persistent-objects-and-display-them-within-the-xtra-tree-list_13.1.4+/
+	  
+	  <TargetFrameworkVersion>v4.5.2</TargetFrameworkVersion>
+	  
+	  
+	  https://teams.microsoft.com/l/message/19:97a8185dc6f14d7c9a8bb695b1996003@thread.skype/1725280390507?tenantId=e4d60396-9352-4ae8-b84c-e69244584fa4&groupId=f74b7d18-34a4-4c78-b7d5-b56e55ce3236&parentMessageId=1722601748968&teamName=Teams%20Collaborations&channelName=Builds&createdTime=1725280390507
